@@ -52,7 +52,7 @@ describe("GitHub Actions workflow linting", () => {
     );
 
     expect(workflow).toContain("Browser E2E");
-    expect(workflow).toContain("runs-on: ubuntu-latest");
+    expect(workflow).toContain("runs-on: ubuntu-24.04");
     expect(workflow).toContain(
       "playwright install --with-deps chromium firefox",
     );
