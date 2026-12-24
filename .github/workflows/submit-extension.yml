@@ -1,0 +1,80 @@
+# Shared with the other extension repositories. Keep scripts/publish-store.ts in sync.
+name: Submit extension
+on:
+  workflow_call:
+    # Each caller passes only its store's credentials. Chrome uses OIDC.
+    secrets:
+      EDGE_API_KEY:
+        required: false
+      FIREFOX_JWT_ISSUER:
+        required: false
+      FIREFOX_JWT_SECRET:
+        required: false
+    inputs:
+      store:
+        type: string
+        required: true
+      asset:
+        type: string
+        required: true
+      sha256:
+        type: string
+        required: true
+      allowChromeKey:
+        type: boolean
+        default: false
+
+# Inherit the caller job's permissions. Only the Chrome caller grants id-token.
+
+jobs:
+  submit:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(fromJSON('["chrome","edge","firefox"]'), inputs.store)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.store }}-store
+    concurrency: extension-${{ inputs.store }}-store
+    env:
+      STORE: ${{ inputs.store }}
+      ASSET: ${{ inputs.asset }}
+      PACKAGE_SHA256: ${{ inputs.sha256 }}
+      ALLOW_CHROME_KEY: ${{ inputs.allowChromeKey }}
+      FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the released package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$ASSET" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*\.zip$ ]]
+          gh release download "$GITHUB_REF_NAME" --pattern "$ASSET" --dir releases
+          node scripts/publish-store.ts "$STORE" --verify
+      - name: Prepare tagged sources for Mozilla review
+        if: inputs.store == 'firefox'
+        run: git archive --format=zip --output=releases/sources.zip HEAD
+      - uses: google-github-actions/auth@v3
+        if: inputs.store == 'chrome'
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.CHROME_WIF_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+      - name: Submit verified ZIP
+        env:
+          CHROME_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ vars.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: node scripts/publish-store.ts "$STORE"

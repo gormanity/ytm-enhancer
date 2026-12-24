@@ -10,7 +10,13 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.assets.outputs.version }}
+      created: ${{ steps.assets.outputs.created }}
+      chrome: ${{ steps.assets.outputs.chrome }}
+      edge: ${{ steps.assets.outputs.edge }}
+      firefox: ${{ steps.assets.outputs.firefox }}
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v6
@@ -64,6 +70,31 @@ jobs:
       - name: Firefox add-on lint
         run: pnpm run lint:addons:firefox:zip:built
 
+      - name: Identify new release and hash store packages
+        id: assets
+        if: >-
+          github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+          (vars.CHROME_STORE_ENABLED == 'true' || vars.EDGE_STORE_ENABLED == 'true' || vars.FIREFOX_STORE_ENABLED == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          for store in chrome edge firefox; do
+            sum=$(sha256sum "releases/ytm-enhancer-$version-$store.zip")
+            echo "$store=${sum%% *}" >> "$GITHUB_OUTPUT"
+          done
+          status=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME")
+          case "$status" in
+            200) echo "created=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "created=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Release lookup failed ($status)" >&2; exit 1 ;;
+          esac
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -72,3 +103,42 @@ jobs:
           previous_tag: ${{ env.PREVIOUS_EXTENSION_TAG }}
           make_latest: true
           files: releases/*.zip
+
+  chrome:
+    needs: release
+    if: needs.release.outputs.created == 'true' && vars.CHROME_STORE_ENABLED == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/submit-extension.yml
+    with:
+      store: chrome
+      asset: ytm-enhancer-${{ needs.release.outputs.version }}-chrome.zip
+      sha256: ${{ needs.release.outputs.chrome }}
+
+  edge:
+    needs: release
+    if: needs.release.outputs.created == 'true' && vars.EDGE_STORE_ENABLED == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/submit-extension.yml
+    secrets:
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+    with:
+      store: edge
+      asset: ytm-enhancer-${{ needs.release.outputs.version }}-edge.zip
+      sha256: ${{ needs.release.outputs.edge }}
+
+  firefox:
+    needs: release
+    if: needs.release.outputs.created == 'true' && vars.FIREFOX_STORE_ENABLED == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/submit-extension.yml
+    secrets:
+      FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+      FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+    with:
+      store: firefox
+      asset: ytm-enhancer-${{ needs.release.outputs.version }}-firefox.zip
+      sha256: ${{ needs.release.outputs.firefox }}
