@@ -906,39 +906,48 @@ function writeSitePages({ metadata, outputPath, releaseBaseUrl }) {
     releaseBaseUrl,
     version: cliVersion,
   });
-  const cliMiseSection = cliAvailable
+  const installCommands = (
+    name,
+    command,
+  ) => `<figure class="terminal-frame" style="margin: 16px 0" aria-label="${name} install commands">
+              <code>${escapeHtml(command)}
+ytme setup</code>
+              <div class="actions">
+                <button type="button" class="button" data-copy-install style="color: inherit; cursor: pointer" aria-live="polite">Copy commands</button>
+              </div>
+            </figure>`;
+  const cliPackageManagers = cliAvailable
     ? `<section class="section split" aria-labelledby="install-title">
           <div>
             <div class="section-header">
-              <h2 id="install-title">Install with mise</h2>
+              <h2 id="install-title">Install with Homebrew</h2>
               <p>
-                <a href="https://mise.jdx.dev/">mise</a> verifies the signed
-                package and installs the CLI. The setup command registers it
-                with your browsers without prompting.
+                On macOS or Linux, install the CLI and register it with your
+                browsers. Setup runs without prompts.
               </p>
               <p>Switching from a manual install? Run its uninstaller first.</p>
             </div>
-            <figure class="terminal-frame" aria-label="mise install commands">
-              <code id="mise-commands">mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest
-ytme setup</code>
-              <div class="actions">
-                <button type="button" class="button" id="copy-mise" style="color: inherit; cursor: pointer" aria-live="polite">Copy commands</button>
-                <a class="button" href="#manual-title">Manual installation</a>
-              </div>
-            </figure>
+            ${installCommands("Homebrew", "brew install gormanity/tap/ytme")}
+            <details>
+              <summary style="cursor: pointer; font-size: 18px; font-weight: bold">Install with mise</summary>
+              <p><a href="https://mise.jdx.dev/">mise</a> verifies the signed package automatically.</p>
+              ${installCommands("mise", "mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest")}
+            </details>
+            <a class="card-link" href="#manual-title">Manual installation</a>
             <script>
-              const copy = document.getElementById("copy-mise");
-              const commands = document.getElementById("mise-commands");
-              copy.addEventListener("click", async () => {
-                try {
-                  await navigator.clipboard.writeText(commands.textContent);
-                  copy.textContent = "Copied";
-                } catch {
-                  window.getSelection().selectAllChildren(commands);
-                  copy.textContent = "Selected — copy manually";
-                }
-                setTimeout(() => { copy.textContent = "Copy commands"; }, 3000);
-              });
+              for (const copy of document.querySelectorAll("[data-copy-install]")) {
+                const commands = copy.closest("figure").querySelector("code");
+                copy.addEventListener("click", async () => {
+                  try {
+                    await navigator.clipboard.writeText(commands.textContent);
+                    copy.textContent = "Copied";
+                  } catch {
+                    window.getSelection().selectAllChildren(commands);
+                    copy.textContent = "Selected — copy manually";
+                  }
+                  setTimeout(() => { copy.textContent = "Copy commands"; }, 3000);
+                });
+              }
             </script>
           </div>
           <article class="card">
@@ -950,7 +959,7 @@ ytme setup</code>
             </p>
             <p>Keep the browser open and run <code>ytme doctor</code> to check the connection.</p>
             <h3 style="margin-top: 24px">Updates</h3>
-            <p>After each mise upgrade of the CLI, run <code>ytme setup</code> again to update the browser connection.</p>
+            <p>After upgrading with Homebrew or mise, run <code>ytme setup</code> again to update the browser connection.</p>
           </article>
         </section>`
     : "";
@@ -1419,7 +1428,7 @@ apps/cli/scripts/install-native-hosts.sh</code>
           </figure>
         </section>
 
-        ${cliMiseSection}
+        ${cliPackageManagers}
         <section class="section split" aria-labelledby="${cliAvailable ? "manual-title" : "install-title"}">
           <div>
             <div class="section-header">
