@@ -122,7 +122,12 @@ esac
 [[ "$(cat "$INSTALL_ROOT/RUNTIME")" == "$RUNTIME" ]] ||
   fail "Managed install runtime marker does not match its state."
 
-require_safe_recorded_path "CLI path" "$CLI_PATH"
+[[ "$SEEN_CLI_PATH" == 1 ]] || fail "Managed CLI path is missing."
+if [[ -n "$CLI_PATH" ]]; then
+  require_safe_recorded_path "CLI path" "$CLI_PATH"
+elif [[ -e "$INSTALL_ROOT/bin/ytme" ]]; then
+  fail "Managed CLI path is empty for a bundled CLI."
+fi
 require_safe_recorded_path "native host path" "$NATIVE_HOST_PATH"
 case "$NATIVE_HOST_PATH" in
   */bin/ytme-native-host)

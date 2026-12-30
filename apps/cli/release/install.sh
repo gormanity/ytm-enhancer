@@ -33,6 +33,12 @@ INSTALL_BIN_DIR="$INSTALL_ROOT/bin"
 CLI_BIN_DIR="${YTME_BIN_DIR:-$HOME_ROOT/.local/bin}"
 CLI_BIN_DIR="${CLI_BIN_DIR%/}"
 CLI_PATH="$CLI_BIN_DIR/ytme"
+if [[ $# -eq 1 && "$1" == "--host-only" ]]; then
+  CLI_PATH=""
+elif [[ $# -ne 0 ]]; then
+  echo "Usage: install.sh [--host-only]" >&2
+  exit 2
+fi
 NATIVE_HOST_PATH="$INSTALL_BIN_DIR/ytme-native-host"
 MARKER_PATH="$INSTALL_ROOT/$MARKER_NAME"
 STATE_PATH="$INSTALL_ROOT/$STATE_NAME"
@@ -197,6 +203,7 @@ preflight_cli_link() {
 validate_existing_state() {
   local app_id=""
   local cli_path=""
+  local seen_cli_path=0
   local existing_runtime=""
   local index
   local key
@@ -226,8 +233,9 @@ validate_existing_state() {
         existing_runtime="$value"
         ;;
       cli_path)
-        [[ -z "$cli_path" ]] ||
+        [[ "$seen_cli_path" == 0 ]] ||
           fail "Managed install state contains duplicate cli_path."
+        seen_cli_path=1
         cli_path="$value"
         ;;
       native_host_path)
@@ -256,7 +264,7 @@ validate_existing_state() {
     fail "Managed install runtime marker is missing."
   [[ "$(cat "$INSTALL_ROOT/RUNTIME")" == "$existing_runtime" ]] ||
     fail "Managed install runtime marker does not match its state."
-  [[ "$cli_path" == "$CLI_PATH" ]] ||
+  [[ "$seen_cli_path" == 1 && "$cli_path" == "$CLI_PATH" ]] ||
     fail "Managed install uses another CLI path; uninstall it before moving."
   [[ "$native_host_path" == "$NATIVE_HOST_PATH" ]] ||
     fail "Managed install has an unexpected native host path."
@@ -272,7 +280,9 @@ validate_existing_state() {
 
 preflight_install_root() {
   require_safe_absolute_path "install root" "$INSTALL_ROOT"
-  require_safe_absolute_path "CLI binary directory" "$CLI_BIN_DIR"
+  if [[ -n "$CLI_PATH" ]]; then
+    require_safe_absolute_path "CLI binary directory" "$CLI_BIN_DIR"
+  fi
 
   case "$PACKAGE_DIR" in
     "$INSTALL_ROOT" | "$INSTALL_ROOT"/*)
@@ -468,7 +478,9 @@ finish_or_rollback() {
 trap finish_or_rollback EXIT
 
 mkdir -p "$STAGE_ROOT/bin"
-install -m 0755 "$PACKAGE_DIR/ytme" "$STAGE_ROOT/bin/ytme"
+if [[ -n "$CLI_PATH" ]]; then
+  install -m 0755 "$PACKAGE_DIR/ytme" "$STAGE_ROOT/bin/ytme"
+fi
 install -m 0755 "$PACKAGE_DIR/ytme-native-host" \
   "$STAGE_ROOT/bin/ytme-native-host"
 install -m 0755 "$PACKAGE_DIR/uninstall.sh" "$STAGE_ROOT/uninstall.sh"
@@ -504,11 +516,13 @@ fi
 mv "$STAGE_ROOT" "$INSTALL_ROOT"
 ROOT_SWITCHED=1
 
-mkdir -p "$CLI_BIN_DIR"
-CLI_LINK_TEMP="$CLI_BIN_DIR/.ytme-install.$$"
-rm -f "$CLI_LINK_TEMP"
-ln -s "$INSTALL_BIN_DIR/ytme" "$CLI_LINK_TEMP"
-mv -f "$CLI_LINK_TEMP" "$CLI_PATH"
+if [[ -n "$CLI_PATH" ]]; then
+  mkdir -p "$CLI_BIN_DIR"
+  CLI_LINK_TEMP="$CLI_BIN_DIR/.ytme-install.$$"
+  rm -f "$CLI_LINK_TEMP"
+  ln -s "$INSTALL_BIN_DIR/ytme" "$CLI_LINK_TEMP"
+  mv -f "$CLI_LINK_TEMP" "$CLI_PATH"
+fi
 
 index=0
 while [[ "$index" -lt "${#MANIFEST_PATHS[@]}" ]]; do
@@ -533,9 +547,14 @@ TRANSACTION_ACTIVE=0
 trap - EXIT
 rm -rf "$BACKUP_ROOT" "$TRANSACTION_ROOT"
 
-echo "Installed YTM Enhancer CLI $PACKAGE_VERSION ($PACKAGE_RUNTIME)."
+if [[ -z "$CLI_PATH" ]]; then
+  echo "Registered YTM Enhancer CLI native host $PACKAGE_VERSION ($PACKAGE_RUNTIME)."
+  echo "Run ytme setup again after upgrading. Remove with: $INSTALL_ROOT/uninstall.sh"
+else
+  echo "Installed YTM Enhancer CLI $PACKAGE_VERSION ($PACKAGE_RUNTIME)."
+fi
 echo "Enable Connected Apps and YTM Enhancer CLI in the browser extension."
-if path_contains_dir "$CLI_BIN_DIR"; then
+if [[ -z "$CLI_PATH" ]] || path_contains_dir "$CLI_BIN_DIR"; then
   echo "Then run: ytme doctor"
 else
   echo "Then run: $CLI_PATH doctor"

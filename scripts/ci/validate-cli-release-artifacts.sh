@@ -251,6 +251,20 @@ $home/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHos
 $home/Library/Application Support/Mozilla/NativeMessagingHosts/com.gormanity.ytm_enhancer.cli.json
 EOF
 
+  # Model a package manager exposing only the CLI through a symlink.
+  ln -s "$payload/ytme" "$bin_dir/ytme"
+  (
+    export HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_DATA_HOME="$data_home"
+    export YTME_BIN_DIR="$bin_dir" YTME_INSTALL_ROOT="$install_root"
+    "$bin_dir/ytme" setup
+    "$bin_dir/ytme" setup
+    cmp "$payload/ytme-native-host" "$install_root/bin/ytme-native-host"
+    [[ ! -e "$install_root/bin/ytme" ]] || fail "setup installed a second CLI"
+    "$install_root/uninstall.sh"
+    [[ "$(readlink "$bin_dir/ytme")" == "$payload/ytme" ]] ||
+      fail "setup or uninstall replaced the package manager's CLI"
+  )
+
   validate_install_rollback "$payload"
 }
 

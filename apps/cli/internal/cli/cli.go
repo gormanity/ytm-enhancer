@@ -8,6 +8,8 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -54,6 +56,20 @@ func (app App) Run(args []string) int {
 	}
 
 	switch args[0] {
+	case "setup":
+		if hasHelpFlag(args[1:]) {
+			app.printf("Usage: ytme setup\nRegister the packaged browser native host without replacing the CLI. Run again after upgrading.\n")
+			return 0
+		}
+		if len(args) != 1 {
+			app.errorf("usage: ytme setup")
+			return 2
+		}
+		if err := app.setup(); err != nil {
+			app.errorf("setup: %v", err)
+			return 1
+		}
+		return 0
 	case "status":
 		jsonOutput := hasFlag(args[1:], "--json")
 		return app.printStatus("status", jsonOutput)
@@ -109,6 +125,25 @@ func (app App) Run(args []string) int {
 		app.printUsage()
 		return 2
 	}
+}
+
+func (app App) setup() error {
+	executable, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	executable, err = filepath.EvalSymlinks(executable)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(executable)
+	version, err := os.ReadFile(filepath.Join(dir, "VERSION"))
+	if err != nil || string(version) != protocol.ConnectorVersion+"\n" {
+		return errors.New("run ytme setup from the matching release package installed by mise")
+	}
+	cmd := exec.Command("/bin/bash", filepath.Join(dir, "install.sh"), "--host-only")
+	cmd.Stdout, cmd.Stderr = app.Stdout, app.Stderr
+	return cmd.Run()
 }
 
 func (app App) printStatus(command string, jsonOutput bool) int {
@@ -415,6 +450,7 @@ func (app App) printConnectionError(err error) {
 func (app App) printUsage() {
 	app.printf(`Usage:
   ytme help
+  ytme setup
   ytme --version
   ytme status [--json]
   ytme now [--json]
