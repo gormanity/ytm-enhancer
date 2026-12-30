@@ -3,7 +3,7 @@ package protocol
 const (
 	ConnectorID      = "com.gormanity.ytm-enhancer.cli"
 	ConnectorName    = "YTM Enhancer CLI"
-	ConnectorVersion = "0.1.0"
+	ConnectorVersion = "0.1.1"
 	HostName         = "com.gormanity.ytm_enhancer.cli"
 	ProtocolVersion  = "1.0.0"
 )

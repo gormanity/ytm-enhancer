@@ -4,7 +4,7 @@
   "manifest": {
     "id": "com.gormanity.ytm-enhancer.cli",
     "name": "YTM Enhancer CLI",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "protocolVersion": "1.0.0",
     "permissions": [
       "playback:read",
