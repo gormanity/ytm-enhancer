@@ -235,6 +235,10 @@ describe("initial public companion releases", () => {
           { env, encoding: "utf8" },
         );
         expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout).toContain(
+          "https://gormanity.github.io/ytm-enhancer/#install",
+        );
+        expect(result.stdout).not.toContain("[y/N]");
         expect(readJson<{ path: string }>(manifest).path).toBe(
           join(root, "bin/ytme-native-host"),
         );

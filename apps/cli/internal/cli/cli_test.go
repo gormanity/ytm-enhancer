@@ -171,6 +171,9 @@ func TestDoctorPrintsVersionDiagnostics(t *testing.T) {
 			t.Fatalf("stdout = %q, missing %q", stdout.String(), expected)
 		}
 	}
+	if strings.Contains(stdout.String(), "#install") {
+		t.Fatalf("connected doctor should not suggest installation: %q", stdout.String())
+	}
 	if strings.Contains(stdout.String(), "Connector ID:") {
 		t.Fatalf("stdout = %q, should hide verbose connector details", stdout.String())
 	}
@@ -194,7 +197,9 @@ func TestDoctorPrintsLocalDiagnosticsWhenDaemonIsUnavailable(t *testing.T) {
 		"YTM Enhancer CLI Doctor",
 		"WARN  Connector: not connected to YTM Enhancer",
 		"OK    Versions: CLI 0.1.0",
-		"INFO  Next: Open YTM Enhancer > Connected Apps and make sure the CLI is enabled",
+		"https://gormanity.github.io/ytm-enhancer/#install",
+		"Open YTM Enhancer > Connected Apps",
+		"enable YTM Enhancer CLI",
 	} {
 		if !strings.Contains(stdout.String(), expected) {
 			t.Fatalf("stdout = %q, missing %q", stdout.String(), expected)
@@ -237,6 +242,8 @@ func TestDoctorFailsWhenDaemonReportsConnectorNotReady(t *testing.T) {
 	for _, expected := range []string{
 		"WARN  Connector: native host is running, but the connector is not ready",
 		"ERROR Last error: Connector com.gormanity.ytm-enhancer.cli is disabled",
+		"https://gormanity.github.io/ytm-enhancer/#install",
+		"Open YTM Enhancer > Connected Apps",
 	} {
 		if !strings.Contains(stdout.String(), expected) {
 			t.Fatalf("stdout = %q, missing %q", stdout.String(), expected)
@@ -599,5 +606,15 @@ func TestSetupHelpDoesNotInstall(t *testing.T) {
 	}
 	if code := app.Run([]string{"setup", "bogus"}); code != 2 {
 		t.Fatalf("invalid setup exit code = %d", code)
+	}
+}
+
+func TestDisconnectedPlaybackOffersExtensionLinkOnStderr(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	app := App{Stdout: &stdout, Stderr: &stderr, Request: func(ipc.Request) (ipc.Response, error) {
+		return ipc.Response{}, errors.New("socket unavailable")
+	}}
+	if app.Run([]string{"play"}) != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "https://gormanity.github.io/ytm-enhancer/#install") {
+		t.Fatalf("stdout=%q stderr=%q", stdout.String(), stderr.String())
 	}
 }
