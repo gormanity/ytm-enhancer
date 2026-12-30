@@ -206,6 +206,52 @@ describe("initial public companion releases", () => {
     );
   });
 
+  it("registers the packaged native host without taking over the mise command", () => {
+    const home = mkdtempSync(join(tmpdir(), "ytme-mise-"));
+    const pkg = join(home, "package");
+    const root = join(home, "data");
+    const bin = join(home, "bin");
+    const env = {
+      ...process.env,
+      HOME: home,
+      XDG_CONFIG_HOME: join(home, ".config"),
+      YTME_BIN_DIR: bin,
+      YTME_INSTALL_ROOT: root,
+      YTME_HOST_OS: "Linux",
+      YTME_HOST_ARCH: "x86_64",
+    };
+    try {
+      writeCliPackageFixture(pkg);
+      mkdirSync(bin);
+      writeFileSync(join(bin, "ytme"), "managed by mise");
+      const manifest = join(
+        home,
+        ".mozilla/native-messaging-hosts/com.gormanity.ytm_enhancer.cli.json",
+      );
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const result = spawnSync(
+          "bash",
+          [join(pkg, "install.sh"), "--host-only"],
+          { env, encoding: "utf8" },
+        );
+        expect(result.status, result.stderr).toBe(0);
+        expect(readJson<{ path: string }>(manifest).path).toBe(
+          join(root, "bin/ytme-native-host"),
+        );
+        expect(existsSync(join(root, "bin/ytme"))).toBe(false);
+      }
+      const remove = spawnSync("bash", [join(root, "uninstall.sh")], {
+        env,
+        encoding: "utf8",
+      });
+      expect(remove.status, remove.stderr).toBe(0);
+      expect(existsSync(manifest)).toBe(false);
+      expect(read(join(bin, "ytme"))).toBe("managed by mise");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("installs and removes a packaged CLI without Go or elevated access", () => {
     const fixtureRoot = mkdtempSync(join(tmpdir(), "ytme-cli-package-"));
     const packageRoot = join(fixtureRoot, "package");
@@ -386,6 +432,12 @@ describe("initial public companion releases", () => {
       "pnpm exec vitest run tests/apps/companion-initial-releases.test.ts",
     );
     expect(workflow).toContain("Validate CLI release artifacts");
+    expect(workflow).toContain("jdx/packslip@");
+    expect(workflow).toContain(
+      "project: github.com/gormanity/ytm-enhancer/cli",
+    );
+    expect(workflow).toContain("packslip.cli.sigstore.json");
+    expect(workflow).toContain("bin: ytme");
     expect(workflow).toContain("scripts/ci/validate-cli-release-artifacts.sh");
     expect(workflow).toContain("fail_on_unmatched_files: true");
     expect(workflow).toContain("Individual API Keys");

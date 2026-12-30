@@ -590,3 +590,14 @@ func playbackStateResponse(title string, artist string, isPlaying bool, progress
 		},
 	}
 }
+
+func TestSetupHelpDoesNotInstall(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	app := App{Stdout: &stdout, Stderr: &stderr}
+	if code := app.Run([]string{"setup", "--help"}); code != 0 || !strings.Contains(stdout.String(), "native host") {
+		t.Fatalf("setup help: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
+	}
+	if code := app.Run([]string{"setup", "bogus"}); code != 2 {
+		t.Fatalf("invalid setup exit code = %d", code)
+	}
+}
