@@ -66,8 +66,8 @@ func TestVersionPrintsCliVersion(t *testing.T) {
 			if code != 0 {
 				t.Fatalf("exit code = %d, want 0", code)
 			}
-			if stdout.String() != "ytme 0.1.0\n" {
-				t.Fatalf("stdout = %q, want %q", stdout.String(), "ytme 0.1.0\n")
+			if stdout.String() != "ytme 0.1.1\n" {
+				t.Fatalf("stdout = %q, want %q", stdout.String(), "ytme 0.1.1\n")
 			}
 			if stderr.String() != "" {
 				t.Fatalf("stderr = %q, want empty", stderr.String())
@@ -165,7 +165,7 @@ func TestDoctorPrintsVersionDiagnostics(t *testing.T) {
 		"OK    Connector: connected to YTM Enhancer",
 		"OK    YouTube Music: detected (2 tabs, selected tab known)",
 		"OK    Playback: cached state is available",
-		"OK    Versions: CLI 0.1.0, host 0.1.0, protocol 1.0.0",
+		"OK    Versions: CLI 0.1.1, host 0.1.0, protocol 1.0.0",
 	} {
 		if !strings.Contains(stdout.String(), expected) {
 			t.Fatalf("stdout = %q, missing %q", stdout.String(), expected)
@@ -196,7 +196,7 @@ func TestDoctorPrintsLocalDiagnosticsWhenDaemonIsUnavailable(t *testing.T) {
 	for _, expected := range []string{
 		"YTM Enhancer CLI Doctor",
 		"WARN  Connector: not connected to YTM Enhancer",
-		"OK    Versions: CLI 0.1.0",
+		"OK    Versions: CLI 0.1.1",
 		"https://gormanity.github.io/ytm-enhancer/#install",
 		"Open YTM Enhancer > Connected Apps",
 		"enable YTM Enhancer CLI",
@@ -317,7 +317,7 @@ func TestDoctorPrintsUnknownForMissingVersionDiagnostics(t *testing.T) {
 	for _, expected := range []string{
 		"INFO  YouTube Music: tab status not reported by this daemon",
 		"INFO  Playback: no cached state yet",
-		"INFO  Versions: CLI 0.1.0; host/protocol details not reported by this daemon",
+		"INFO  Versions: CLI 0.1.1; host/protocol details not reported by this daemon",
 	} {
 		if !strings.Contains(stdout.String(), expected) {
 			t.Fatalf("stdout = %q, missing %q", stdout.String(), expected)
