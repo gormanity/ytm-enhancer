@@ -2071,13 +2071,18 @@ describe("menu bar connector app scaffold", () => {
       expect(cliPage).not.toContain(
         "The first signed public packages are being prepared.",
       );
+      expect(cliPage).toContain("Install with Homebrew");
+      expect(cliPage).toContain("brew install gormanity/tap/ytme\nytme setup");
+      expect(cliPage.indexOf("Install with Homebrew")).toBeLessThan(
+        cliPage.indexOf("Install with mise"),
+      );
       expect(cliPage).toContain("Install with mise");
       expect(cliPage).toContain(
         "mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest\nytme setup",
       );
       expect(cliPage).toContain("Copy commands");
       expect(cliPage).toContain("../#install");
-      expect(cliPage).toContain("After each mise upgrade");
+      expect(cliPage).toContain("After upgrading with Homebrew or mise");
       expect(cliPage.indexOf("Install with mise")).toBeLessThan(
         cliPage.indexOf("Manual installation"),
       );
@@ -2086,6 +2091,7 @@ describe("menu bar connector app scaffold", () => {
       expect(cliPage).toContain(
         "The first signed public packages are being prepared.",
       );
+      expect(cliPage).not.toContain("Install with Homebrew");
       expect(cliPage).not.toContain("Install with mise");
       expect(cliPage).not.toContain("Download SHA256SUMS");
     }
