@@ -906,6 +906,54 @@ function writeSitePages({ metadata, outputPath, releaseBaseUrl }) {
     releaseBaseUrl,
     version: cliVersion,
   });
+  const cliMiseSection = cliAvailable
+    ? `<section class="section split" aria-labelledby="install-title">
+          <div>
+            <div class="section-header">
+              <h2 id="install-title">Install with mise</h2>
+              <p>
+                <a href="https://mise.jdx.dev/">mise</a> verifies the signed
+                package and installs the CLI. The setup command registers it
+                with your browsers without prompting.
+              </p>
+              <p>Switching from a manual install? Run its uninstaller first.</p>
+            </div>
+            <figure class="terminal-frame" aria-label="mise install commands">
+              <code id="mise-commands">mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest
+ytme setup</code>
+              <div class="actions">
+                <button type="button" class="button" id="copy-mise" style="color: inherit; cursor: pointer" aria-live="polite">Copy commands</button>
+                <a class="button" href="#manual-title">Manual installation</a>
+              </div>
+            </figure>
+            <script>
+              const copy = document.getElementById("copy-mise");
+              const commands = document.getElementById("mise-commands");
+              copy.addEventListener("click", async () => {
+                try {
+                  await navigator.clipboard.writeText(commands.textContent);
+                  copy.textContent = "Copied";
+                } catch {
+                  window.getSelection().selectAllChildren(commands);
+                  copy.textContent = "Selected — copy manually";
+                }
+                setTimeout(() => { copy.textContent = "Copy commands"; }, 3000);
+              });
+            </script>
+          </div>
+          <article class="card">
+            <h3>Connect your browser</h3>
+            <p>
+              <a href="../#install"><strong>Install the YTM Enhancer extension</strong></a>
+              and open its popup. Under Connected Apps, enable both
+              <strong>Connected Apps</strong> and <strong>YTM Enhancer CLI</strong>.
+            </p>
+            <p>Keep the browser open and run <code>ytme doctor</code> to check the connection.</p>
+            <h3 style="margin-top: 24px">Updates</h3>
+            <p>After each mise upgrade of the CLI, run <code>ytme setup</code> again to update the browser connection.</p>
+          </article>
+        </section>`
+    : "";
   const cliInstallIntro = cliAvailable
     ? `Download the package for your operating system and architecture,
                 extract it, and run the included installer. It installs for
@@ -1371,10 +1419,11 @@ apps/cli/scripts/install-native-hosts.sh</code>
           </figure>
         </section>
 
-        <section class="section split" aria-labelledby="install-title">
+        ${cliMiseSection}
+        <section class="section split" aria-labelledby="${cliAvailable ? "manual-title" : "install-title"}">
           <div>
             <div class="section-header">
-              <h2 id="install-title">Install</h2>
+              ${cliAvailable ? '<h2 id="manual-title">Manual installation</h2>' : '<h2 id="install-title">Install</h2>'}
               <p>
                 ${cliInstallIntro}
               </p>
