@@ -63,7 +63,7 @@ func (app App) Run(args []string) int {
 	switch args[0] {
 	case "setup":
 		if hasHelpFlag(args[1:]) {
-			app.printf("Usage: ytme setup\nRegister the packaged browser native host without replacing the CLI. Run again after upgrading. Interactive setup can open the extension installation page with your permission.\n")
+			app.printf("Usage: ytme setup\nRegister the packaged browser native host without prompting or replacing the CLI. Run again after upgrading.\n")
 			return 0
 		}
 		if len(args) != 1 {
@@ -147,7 +147,7 @@ func (app App) setup() error {
 		return errors.New("run ytme setup from the matching release package installed by mise")
 	}
 	cmd := exec.Command("/bin/bash", filepath.Join(dir, "install.sh"), "--host-only")
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, app.Stdout, app.Stderr
+	cmd.Stdout, cmd.Stderr = app.Stdout, app.Stderr
 	return cmd.Run()
 }
 

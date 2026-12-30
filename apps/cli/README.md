@@ -21,12 +21,10 @@ installation, run its uninstaller first. Setup copies the native host to a
 stable user data directory and registers it with supported browsers. It leaves
 the `ytme` command under mise's control.
 
-If you need the
-[YTM Enhancer extension](https://gormanity.github.io/ytm-enhancer/#install),
-interactive setup offers to open its installation page when the connector is
-unavailable. Press Enter to skip. Redirected input or output and CI runs skip
-the prompt. A disconnected CLI can also mean the browser is closed or the
-connector is disabled.
+`ytme setup` runs without prompting or opening a browser. It prints a link to
+[install YTM Enhancer](https://gormanity.github.io/ytm-enhancer/#install) if
+needed. A disconnected CLI can also mean the browser is closed or the connector
+is disabled.
 
 In YTM Enhancer, open **Connected Apps** and enable both **Connected Apps** and
 **YTM Enhancer CLI**. Keep the browser running and run `ytme doctor`.

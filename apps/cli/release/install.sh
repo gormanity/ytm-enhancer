@@ -553,25 +553,7 @@ if [[ -z "$CLI_PATH" ]]; then
 else
   echo "Installed YTM Enhancer CLI $PACKAGE_VERSION ($PACKAGE_RUNTIME)."
 fi
-INSTALL_URL="https://gormanity.github.io/ytm-enhancer/#install"
-echo "If needed, install YTM Enhancer: $INSTALL_URL"
-if [[ -z "$CLI_PATH" && -t 0 && -t 1 && -z "${CI:-}" && "${TERM:-}" != dumb ]] &&
-  ! "$PACKAGE_DIR/ytme" doctor >/dev/null 2>&1; then
-  printf 'Open the extension installation page in your browser? [y/N] '
-  if IFS= read -r answer; then
-    case "$answer" in
-      [Yy] | [Yy][Ee][Ss])
-        opener=xdg-open
-        if [[ "$HOST_OS" == Darwin ]]; then
-          opener=open
-        fi
-        "$opener" "$INSTALL_URL" || echo "Could not open the browser. Visit $INSTALL_URL manually." >&2
-        ;;
-    esac
-  else
-    echo
-  fi
-fi
+echo "If needed, install YTM Enhancer: https://gormanity.github.io/ytm-enhancer/#install"
 echo "Open YTM Enhancer > Connected Apps, turn on Connected Apps, and enable YTM Enhancer CLI."
 echo "Keep the browser running."
 if [[ -z "$CLI_PATH" ]] || path_contains_dir "$CLI_BIN_DIR"; then
