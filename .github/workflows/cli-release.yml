@@ -43,7 +43,7 @@ jobs:
           fi
           sudo xcode-select -s "$selected_xcode/Contents/Developer"
           xcodebuild -version
-          if ! xcrun notarytool submit --help | grep -q "Individual API Keys"; then
+          if ! xcrun notarytool submit --help | grep "Individual API Keys" >/dev/null; then
             echo "::error::Selected notarytool does not support individual App Store Connect API keys."
             exit 1
           fi
