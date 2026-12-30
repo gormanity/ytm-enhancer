@@ -21,6 +21,11 @@ import (
 const requestTimeout = 6 * time.Second
 
 const (
+	extensionInstall = "If needed, install YTM Enhancer: https://gormanity.github.io/ytm-enhancer/#install"
+	extensionConnect = "Open YTM Enhancer > Connected Apps, turn on Connected Apps, and enable YTM Enhancer CLI."
+)
+
+const (
 	ansiGreen  = "\x1b[32m"
 	ansiYellow = "\x1b[33m"
 	ansiCyan   = "\x1b[36m"
@@ -58,7 +63,7 @@ func (app App) Run(args []string) int {
 	switch args[0] {
 	case "setup":
 		if hasHelpFlag(args[1:]) {
-			app.printf("Usage: ytme setup\nRegister the packaged browser native host without replacing the CLI. Run again after upgrading.\n")
+			app.printf("Usage: ytme setup\nRegister the packaged browser native host without replacing the CLI. Run again after upgrading. Interactive setup can open the extension installation page with your permission.\n")
 			return 0
 		}
 		if len(args) != 1 {
@@ -142,7 +147,7 @@ func (app App) setup() error {
 		return errors.New("run ytme setup from the matching release package installed by mise")
 	}
 	cmd := exec.Command("/bin/bash", filepath.Join(dir, "install.sh"), "--host-only")
-	cmd.Stdout, cmd.Stderr = app.Stdout, app.Stderr
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, app.Stdout, app.Stderr
 	return cmd.Run()
 }
 
@@ -303,7 +308,7 @@ func (app App) doctor(verbose bool) int {
 		app.printf("YTM Enhancer CLI Doctor\n")
 		app.printDoctorLine("WARN  Connector: not connected to YTM Enhancer")
 		app.printDoctorLine(fmt.Sprintf("OK    Versions: CLI %s", protocol.ConnectorVersion))
-		app.printDoctorLine("INFO  Next: Open YTM Enhancer > Connected Apps and make sure the CLI is enabled")
+		app.printExtensionGuidance()
 		if verbose {
 			app.printf("Detail: %s\n", err)
 		}
@@ -329,6 +334,9 @@ func (app App) doctor(verbose bool) int {
 	if lastError != "" && !ready {
 		app.printDoctorLine(fmt.Sprintf("ERROR Last error: %s", lastError))
 		printedLastError = true
+	}
+	if !ready {
+		app.printExtensionGuidance()
 	}
 	if !verbose {
 		return exitCode
@@ -442,9 +450,16 @@ func (app App) printCompactJSON(value any) int {
 	return 0
 }
 
+func (app App) printExtensionGuidance() {
+	app.printDoctorLine("INFO  " + extensionInstall)
+	app.printDoctorLine("INFO  " + extensionConnect)
+	app.printDoctorLine("INFO  Keep the browser running and retry ytme doctor.")
+}
+
 func (app App) printConnectionError(err error) {
 	app.errorf("YTM Enhancer CLI is not connected: %s", err)
-	app.errorf("Enable Connected Apps in YTM Enhancer and make sure the CLI app is enabled.")
+	app.errorf("%s", extensionInstall)
+	app.errorf("%s", extensionConnect)
 }
 
 func (app App) printUsage() {
