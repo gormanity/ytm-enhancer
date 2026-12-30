@@ -604,6 +604,9 @@ func TestSetupHelpDoesNotInstall(t *testing.T) {
 	if code := app.Run([]string{"setup", "--help"}); code != 0 || !strings.Contains(stdout.String(), "native host") {
 		t.Fatalf("setup help: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
 	}
+	if !strings.Contains(stdout.String(), "without prompting") {
+		t.Fatalf("setup help should describe noninteractive setup: %q", stdout.String())
+	}
 	if code := app.Run([]string{"setup", "bogus"}); code != 2 {
 		t.Fatalf("invalid setup exit code = %d", code)
 	}
