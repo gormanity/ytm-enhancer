@@ -6,7 +6,28 @@ The CLI does not read YouTube Music pages, authenticate with YouTube, or play
 audio directly. It talks to the YTM Enhancer browser extension through the same
 connector protocol used by YTM Menu Bar.
 
-## Install
+## Install with mise
+
+For releases containing `packslip.cli.sigstore.json`, install the signed CLI
+package and register the browser native host:
+
+```sh
+mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest
+ytme setup
+```
+
+The original `cli-v0.1.0` release predates Packslip. If switching from a manual
+installation, run its uninstaller first. Setup copies the native host to a
+stable user data directory and registers it with supported browsers. It leaves
+the `ytme` command under mise's control. Enable Connected Apps and YTM Enhancer
+CLI in the extension, then run `ytme doctor`.
+
+Run `ytme setup` again after upgrading or switching CLI versions. Restart the
+browser to pick up the new host. To remove browser integration, run
+`~/.local/share/ytm-enhancer-cli/uninstall.sh` (or the path printed by setup)
+before removing the tool from mise.
+
+## Install manually
 
 Download the current package for macOS or Linux from:
 
