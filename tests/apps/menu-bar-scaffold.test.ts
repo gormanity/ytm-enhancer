@@ -2071,28 +2071,34 @@ describe("menu bar connector app scaffold", () => {
       expect(cliPage).not.toContain(
         "The first signed public packages are being prepared.",
       );
-      expect(cliPage).toContain("Install with Homebrew");
-      expect(cliPage).toContain("brew install gormanity/tap/ytme\nytme setup");
-      expect(cliPage.indexOf("Install with Homebrew")).toBeLessThan(
-        cliPage.indexOf("Install with mise"),
+      expect(cliPage).toContain('role="tablist"');
+      expect(cliPage.match(/role="tab"/g)).toHaveLength(3);
+      expect(cliPage.match(/role="tabpanel"/g)).toHaveLength(3);
+      for (const label of ["Homebrew", "mise", "Manual"]) {
+        const id = "install-" + label.toLowerCase();
+        expect(cliPage).toContain(`id="${id}"`);
+        expect(cliPage).toContain(`aria-controls="${id}-panel"`);
+        expect(cliPage).toContain(`aria-labelledby="${id}"`);
+        expect(cliPage).toContain(`>${label}</a>`);
+      }
+      expect(cliPage).toContain(
+        'id="install-homebrew" role="tab" aria-selected="true"',
       );
-      expect(cliPage).toContain("Install with mise");
+      expect(cliPage).toContain("brew install gormanity/tap/ytme\nytme setup");
+      expect(cliPage).toContain("Packslip");
       expect(cliPage).toContain(
         "mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest\nytme setup",
       );
       expect(cliPage).toContain("Copy commands");
       expect(cliPage).toContain("../#install");
       expect(cliPage).toContain("After upgrading with Homebrew or mise");
-      expect(cliPage.indexOf("Install with mise")).toBeLessThan(
-        cliPage.indexOf("Manual installation"),
-      );
+      expect(cliPage.match(/>Copy commands<\/button>/g)).toHaveLength(4);
       expect(cliPage).toContain("Download SHA256SUMS");
     } else {
       expect(cliPage).toContain(
         "The first signed public packages are being prepared.",
       );
-      expect(cliPage).not.toContain("Install with Homebrew");
-      expect(cliPage).not.toContain("Install with mise");
+      expect(cliPage).not.toContain('role="tablist"');
       expect(cliPage).not.toContain("Download SHA256SUMS");
     }
     expect([...copiedWindowsTrayScreenshot.subarray(0, 8)]).toEqual([
