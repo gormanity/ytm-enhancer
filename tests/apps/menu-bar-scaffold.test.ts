@@ -2095,7 +2095,10 @@ describe("menu bar connector app scaffold", () => {
       );
       expect(cliPage).toContain("Copy commands");
       expect(cliPage).toContain("../#install");
-      expect(cliPage).toContain("After upgrading with Homebrew or mise");
+      expect(cliPage).toContain(
+        "Homebrew updates the browser host automatically",
+      );
+      expect(cliPage).toContain("After upgrading with mise");
       expect(cliPage.match(/>Copy commands<\/button>/g)).toHaveLength(4);
       expect(cliPage).toContain("Download SHA256SUMS");
     } else {
