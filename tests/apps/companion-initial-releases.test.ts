@@ -544,8 +544,10 @@ describe("initial public companion releases", () => {
       expect(cliPage).toContain("YTM-Enhancer-CLI-0.1.0-macos-arm64.zip");
       expect(cliPage).toContain("YTM-Enhancer-CLI-0.1.0-linux-x64.tar.gz");
       expect(cliPage).toContain("Download SHA256SUMS");
-      expect(cliPage).toContain("use macos-x64 on Intel");
-      expect(cliPage).toContain("use linux-arm64 on Arm");
+      expect(cliPage).toContain("arm64|aarch64) arch=arm64");
+      expect(cliPage).toContain("x86_64) arch=x64");
+      expect(cliPage).toContain("YTM-Enhancer-CLI-0.1.0-macos-$arch.zip");
+      expect(cliPage).toContain("YTM-Enhancer-CLI-0.1.0-linux-$arch.tar.gz");
       expect(cliPage).toContain("sha256sum -c -");
       expect(connectedAppsPage).toContain(">Download for macOS or Linux</a>");
       expect(cliPage).not.toContain(
