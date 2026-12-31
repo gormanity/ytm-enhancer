@@ -6,6 +6,23 @@ The CLI does not read YouTube Music pages, authenticate with YouTube, or play
 audio directly. It talks to the YTM Enhancer browser extension through the same
 connector protocol used by YTM Menu Bar.
 
+## Install with Homebrew
+
+If you installed manually, run the manual uninstaller before switching to
+Homebrew.
+
+```sh
+brew install gormanity/tap/ytme
+ytme setup
+```
+
+In the YTM Enhancer extension, enable **Connected Apps** and **YTM Enhancer
+CLI**, then run `ytme doctor` to check the connection.
+
+Homebrew upgrades the host through its stable `opt` path. If you registered the
+host with the original 0.1.1 formula, run `ytme setup` once after upgrading.
+Reconnect the CLI in Connected Apps to load the updated host.
+
 ## Install with mise
 
 For releases containing `packslip.cli.sigstore.json`, install the signed CLI

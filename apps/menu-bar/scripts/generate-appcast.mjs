@@ -1531,7 +1531,11 @@ apps/cli/scripts/install-native-hosts.sh</code>
             </p>
             <p>Keep the browser open and run <code>ytme doctor</code> to check the connection.</p>
             <h3 style="margin-top: 24px">Updates</h3>
-            <p>After upgrading with Homebrew or mise, run <code>ytme setup</code> again to update the browser connection.</p>
+            <p>Homebrew updates the browser host automatically after setup.
+              If you installed with an older formula, run <code>ytme setup</code>
+              once after upgrading.</p>
+            <p>After upgrading with mise, run <code>ytme setup</code> again.</p>
+            <p>Reconnect the CLI in Connected Apps to start using the new host.</p>
           </article>`
                 : ""
             }
