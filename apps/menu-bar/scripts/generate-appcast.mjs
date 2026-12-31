@@ -842,6 +842,46 @@ function siteHeader({ iconSvg, current = "" }) {
       </header>`;
 }
 
+const cliInstallCss = `
+      .cli-install [role="tablist"] {
+        display: flex;
+        border-bottom: 1px solid #414147;
+        margin-bottom: 20px;
+      }
+      .cli-install [role="tab"] {
+        padding: 12px clamp(8px, 2vw, 20px);
+        color: #bcbcc5;
+        font-weight: 700;
+        text-decoration: none;
+        border-bottom: 3px solid transparent;
+        scroll-margin-top: 140px;
+      }
+      .cli-install [role="tab"]:hover,
+      .cli-install [role="tab"][aria-selected="true"] {
+        color: white;
+        background: #ffffff09;
+      }
+      .cli-install [role="tab"][aria-selected="true"] {
+        border-color: #ff4040;
+      }
+      .cli-install [role="tabpanel"] p {
+        line-height: 1.55;
+        color: #d2d2da;
+      }
+      .cli-install .terminal-frame { margin: 16px 0; }
+      .cli-install .button {
+        color: inherit;
+        cursor: pointer;
+        margin-top: 18px;
+      }
+      .cli-install .button:hover { background: #ffffff22; }
+      .cli-install #downloads {
+        margin-top: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+      }
+      .cli-install :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+`;
+
 function siteDocument({ title, description, iconSvg, current, body }) {
   const faviconHref = current === "home" ? "favicon.svg" : "../favicon.svg";
 
@@ -853,7 +893,7 @@ function siteDocument({ title, description, iconSvg, current, body }) {
     <meta name="description" content="${escapeHtml(description)}">
     <link rel="icon" type="image/svg+xml" href="${faviconHref}">
     <title>${escapeHtml(title)}</title>
-    <style>${siteCss()}</style>
+    <style>${siteCss()}${current === "cli" ? cliInstallCss : ""}</style>
   </head>
   <body>
     <div class="site-shell">
@@ -909,60 +949,28 @@ function writeSitePages({ metadata, outputPath, releaseBaseUrl }) {
   const installCommands = (
     name,
     command,
-  ) => `<figure class="terminal-frame" style="margin: 16px 0" aria-label="${name} install commands">
-              <code>${escapeHtml(command)}
-ytme setup</code>
-              <div class="actions">
-                <button type="button" class="button" data-copy-install style="color: inherit; cursor: pointer" aria-live="polite">Copy commands</button>
-              </div>
+  ) => `<figure class="terminal-frame" aria-label="${name} install commands">
+              <code>${escapeHtml(command)}</code>
+              <button type="button" class="button" data-copy-install aria-live="polite">Copy commands</button>
             </figure>`;
-  const cliPackageManagers = cliAvailable
-    ? `<section class="section split" aria-labelledby="install-title">
-          <div>
-            <div class="section-header">
-              <h2 id="install-title">Install with Homebrew</h2>
-              <p>
-                On macOS or Linux, install the CLI and register it with your
-                browsers. Setup runs without prompts.
-              </p>
-              <p>Switching from a manual install? Run its uninstaller first.</p>
-            </div>
-            ${installCommands("Homebrew", "brew install gormanity/tap/ytme")}
-            <details>
-              <summary style="cursor: pointer; font-size: 18px; font-weight: bold">Install with mise</summary>
-              <p><a href="https://mise.jdx.dev/">mise</a> verifies the signed package automatically.</p>
-              ${installCommands("mise", "mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest")}
-            </details>
-            <a class="card-link" href="#manual-title">Manual installation</a>
-            <script>
-              for (const copy of document.querySelectorAll("[data-copy-install]")) {
-                const commands = copy.closest("figure").querySelector("code");
-                copy.addEventListener("click", async () => {
-                  try {
-                    await navigator.clipboard.writeText(commands.textContent);
-                    copy.textContent = "Copied";
-                  } catch {
-                    window.getSelection().selectAllChildren(commands);
-                    copy.textContent = "Selected — copy manually";
-                  }
-                  setTimeout(() => { copy.textContent = "Copy commands"; }, 3000);
-                });
-              }
-            </script>
-          </div>
-          <article class="card">
-            <h3>Connect your browser</h3>
-            <p>
-              <a href="../#install"><strong>Install the YTM Enhancer extension</strong></a>
-              and open its popup. Under Connected Apps, enable both
-              <strong>Connected Apps</strong> and <strong>YTM Enhancer CLI</strong>.
-            </p>
-            <p>Keep the browser open and run <code>ytme doctor</code> to check the connection.</p>
-            <h3 style="margin-top: 24px">Updates</h3>
-            <p>After upgrading with Homebrew or mise, run <code>ytme setup</code> again to update the browser connection.</p>
-          </article>
-        </section>`
-    : "";
+  const manualCommands = (mac) => {
+    const archive = mac ? "macos-$arch.zip" : "linux-$arch.tar.gz";
+    const check = mac ? "shasum -a 256" : "sha256sum";
+    const extract = mac ? 'unzip "$archive"' : 'tar -xzf "$archive"';
+    return installCommands(
+      mac ? "macOS" : "Linux",
+      `case "$(uname -m)" in
+  arm64|aarch64) arch=arm64 ;;
+  x86_64) arch=x64 ;;
+  *) arch=unsupported ;;
+esac
+archive="YTM-Enhancer-CLI-${cliVersion}-${archive}"
+grep -F "  $archive" SHA256SUMS | ${check} -c - &&
+  ${extract} &&
+  cd "\${archive%.${mac ? "zip" : "tar.gz"}}" &&
+  ./install.sh`,
+    );
+  };
   const cliInstallIntro = cliAvailable
     ? `Download the package for your operating system and architecture,
                 extract it, and run the included installer. It installs for
@@ -995,26 +1003,12 @@ ytme setup</code>
             </div>
             <p>
               <a class="card-link" href="${escapeHtml(cliChecksumUrl)}">Download SHA256SUMS</a>
-              and verify the archive before installing.
+              to the same folder as the archive. Run the commands for your system from that folder.
             </p>
             <p><strong>macOS</strong></p>
-            <figure class="terminal-frame" aria-label="macOS CLI install commands">
-              <code>archive=YTM-Enhancer-CLI-${escapeHtml(cliVersion)}-macos-arm64.zip # use macos-x64 on Intel
-grep -F "  $archive" SHA256SUMS | shasum -a 256 -c -
-unzip "$archive"
-cd "\${archive%.zip}"
-./install.sh
-~/.local/bin/ytme doctor</code>
-            </figure>
+            ${manualCommands(true)}
             <p><strong>Linux</strong></p>
-            <figure class="terminal-frame" aria-label="Linux CLI install commands">
-              <code>archive=YTM-Enhancer-CLI-${escapeHtml(cliVersion)}-linux-x64.tar.gz # use linux-arm64 on Arm
-grep -F "  $archive" SHA256SUMS | sha256sum -c -
-tar -xzf "$archive"
-cd "\${archive%.tar.gz}"
-./install.sh
-~/.local/bin/ytme doctor</code>
-            </figure>`
+            ${manualCommands(false)}`
     : `<p class="beta-note">
               The first signed public packages are being prepared. Downloads
               will appear here as soon as the CLI release finishes. Until then,
@@ -1025,6 +1019,37 @@ cd "\${archive%.tar.gz}"
 cd ytm-enhancer
 apps/cli/scripts/install-native-hosts.sh</code>
             </figure>`;
+  const installMethods = [
+    [
+      "Homebrew",
+      installCommands(
+        "Homebrew",
+        "brew install gormanity/tap/ytme\nytme setup",
+      ),
+    ],
+    [
+      "mise",
+      `<p><a href="https://mise.jdx.dev/">mise</a> uses Packslip to verify the signed package automatically.</p>
+      ${installCommands("mise", "mise use -g packslip:github.com/gormanity/ytm-enhancer/cli@latest\nytme setup")}`,
+    ],
+    ["Manual", `<p>${cliInstallIntro}</p>${cliInstallContent}`],
+  ];
+  const installTabs = installMethods
+    .map(([name], i) => {
+      const id = "install-" + name.toLowerCase();
+      return `<a id="${id}" role="tab" aria-selected="${i === 0}" aria-controls="${id}-panel" href="#${id}" tabindex="${i === 0 ? 0 : -1}">${name}</a>`;
+    })
+    .join("");
+  const installPanels = installMethods
+    .map(([name, content]) => {
+      const id = "install-" + name.toLowerCase();
+      return `<div role="tabpanel" id="${id}-panel" aria-labelledby="${id}" tabindex="0">
+      <noscript><h3>${name}</h3></noscript>
+      ${name === "Manual" ? "" : "<p>Switching from a manual install? Run its uninstaller first.</p>"}
+      ${content}
+    </div>`;
+    })
+    .join("");
   const windowsTrayMetadata = readWindowsTrayMetadata();
   const stores = extensionStoreUrls();
   const windowsInstallerUrl = windowsTrayInstallerUrl({
@@ -1428,18 +1453,88 @@ apps/cli/scripts/install-native-hosts.sh</code>
           </figure>
         </section>
 
-        ${cliPackageManagers}
-        <section class="section split" aria-labelledby="${cliAvailable ? "manual-title" : "install-title"}">
+        <section class="section split cli-install" aria-labelledby="install-title">
           <div>
             <div class="section-header">
-              ${cliAvailable ? '<h2 id="manual-title">Manual installation</h2>' : '<h2 id="install-title">Install</h2>'}
-              <p>
-                ${cliInstallIntro}
-              </p>
+              <h2 id="install-title">Install</h2>
+              <p>${cliAvailable ? "Choose one method to install the CLI on macOS or Linux." : cliInstallIntro}</p>
             </div>
-            ${cliInstallContent}
+            ${
+              cliAvailable
+                ? `<div role="tablist" aria-label="Installation method">${installTabs}</div>
+            ${installPanels}
+            <script>
+              const tabs = [...document.querySelectorAll('[role="tab"]')];
+              function selectTab(active) {
+                for (const tab of tabs) {
+                  const selected = tab === active;
+                  tab.setAttribute("aria-selected", String(selected));
+                  tab.tabIndex = selected ? 0 : -1;
+                  document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+                }
+              }
+              function syncTab() {
+                const hash = location.hash === "#downloads" || location.hash === "#manual-title"
+                  ? "#install-manual" : location.hash;
+                selectTab(tabs.find(tab => tab.hash === hash) || tabs[0]);
+              }
+              syncTab();
+              window.addEventListener("hashchange", syncTab);
+              tabs.forEach((tab, index) => {
+                tab.addEventListener("click", event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  selectTab(tab);
+                  if (location.hash !== tab.hash) history.pushState(null, "", tab.hash);
+                });
+                tab.addEventListener("keydown", event => {
+                  const keys = {
+                    ArrowRight: (index + 1) % tabs.length,
+                    ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1,
+                    " ": index,
+                  };
+                  if (!Object.hasOwn(keys, event.key)) return;
+                  event.preventDefault();
+                  const next = tabs[keys[event.key]];
+                  next.focus();
+                  next.click();
+                });
+              });
+              for (const copy of document.querySelectorAll("[data-copy-install]")) {
+                const commands = copy.closest("figure").querySelector("code");
+                copy.addEventListener("click", async () => {
+                  try {
+                    await navigator.clipboard.writeText(commands.textContent);
+                    copy.textContent = "Copied";
+                  } catch {
+                    window.getSelection().selectAllChildren(commands);
+                    copy.textContent = "Selected — copy manually";
+                  }
+                  setTimeout(() => { copy.textContent = "Copy commands"; }, 3000);
+                });
+              }
+            </script>`
+                : cliInstallContent
+            }
           </div>
           <div class="visual-stack">
+            ${
+              cliAvailable
+                ? `<article class="card">
+            <h3>Connect your browser</h3>
+            <p>
+              <a href="../#install"><strong>Install the YTM Enhancer extension</strong></a>
+              and open its popup. Under Connected Apps, enable both
+              <strong>Connected Apps</strong> and <strong>YTM Enhancer CLI</strong>.
+            </p>
+            <p>Keep the browser open and run <code>ytme doctor</code> to check the connection.</p>
+            <h3 style="margin-top: 24px">Updates</h3>
+            <p>After upgrading with Homebrew or mise, run <code>ytme setup</code> again to update the browser connection.</p>
+          </article>`
+                : ""
+            }
             <article class="card">
               <h3>What It Can Access</h3>
               <p>

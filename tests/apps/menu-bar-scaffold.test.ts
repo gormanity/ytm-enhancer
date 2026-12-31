@@ -2071,19 +2071,23 @@ describe("menu bar connector app scaffold", () => {
       expect(cliPage).not.toContain(
         "The first signed public packages are being prepared.",
       );
-      expect(cliPage).toContain('role="tablist"');
-      expect(cliPage.match(/role="tab"/g)).toHaveLength(3);
-      expect(cliPage.match(/role="tabpanel"/g)).toHaveLength(3);
-      for (const label of ["Homebrew", "mise", "Manual"]) {
-        const id = "install-" + label.toLowerCase();
-        expect(cliPage).toContain(`id="${id}"`);
-        expect(cliPage).toContain(`aria-controls="${id}-panel"`);
-        expect(cliPage).toContain(`aria-labelledby="${id}"`);
-        expect(cliPage).toContain(`>${label}</a>`);
-      }
-      expect(cliPage).toContain(
-        'id="install-homebrew" role="tab" aria-selected="true"',
-      );
+      const page = new DOMParser().parseFromString(cliPage, "text/html");
+      const tabs = [...page.querySelectorAll('[role="tablist"] [role="tab"]')];
+      expect(tabs.map((tab) => tab.textContent)).toEqual([
+        "Homebrew",
+        "mise",
+        "Manual",
+      ]);
+      expect(page.querySelectorAll('[role="tabpanel"]')).toHaveLength(3);
+      tabs.forEach((tab, index) => {
+        const id = "install-" + tab.textContent?.toLowerCase();
+        expect(tab.id).toBe(id);
+        expect(tab.getAttribute("aria-selected")).toBe(String(index === 0));
+        expect(tab.getAttribute("aria-controls")).toBe(id + "-panel");
+        expect(
+          page.getElementById(id + "-panel")?.getAttribute("aria-labelledby"),
+        ).toBe(id);
+      });
       expect(cliPage).toContain("brew install gormanity/tap/ytme\nytme setup");
       expect(cliPage).toContain("Packslip");
       expect(cliPage).toContain(
@@ -2098,7 +2102,7 @@ describe("menu bar connector app scaffold", () => {
       expect(cliPage).toContain(
         "The first signed public packages are being prepared.",
       );
-      expect(cliPage).not.toContain('role="tablist"');
+      expect(cliPage).not.toContain('<div role="tablist"');
       expect(cliPage).not.toContain("Download SHA256SUMS");
     }
     expect([...copiedWindowsTrayScreenshot.subarray(0, 8)]).toEqual([
