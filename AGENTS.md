@@ -45,16 +45,6 @@ This file covers **how to work**, not what the project is.
 
 ---
 
-## TDD Workflow
-
-1. Write a failing test first.
-2. Commit the failing test.
-3. Implement until the test passes.
-4. Commit the passing implementation.
-5. Only then push.
-
----
-
 ## Release Process
 
 - Bump the version in `package.json` (the only source of truth — manifest
